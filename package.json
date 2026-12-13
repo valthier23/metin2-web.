@@ -1,0 +1,16 @@
+{
+  "name": "metin2-web-online",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Servidor WebSocket y cliente de prototipo MMORPG para METIN2 WEB",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "express": "^4.21.2",
+    "ws": "^8.18.0"
+  },
+  "engines": { "node": ">=20" }
+}
