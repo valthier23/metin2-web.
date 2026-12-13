@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>METIN2 WEB — Valthier Online</title>
+<style>
+:root{--gold:#d8b36a;--panel:rgba(12,16,24,.94);--line:#80643b}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080d13;color:#f4ead6;font-family:Georgia,serif}
+button,input,select{font:inherit}button{cursor:pointer}
+#game{position:fixed;inset:0;display:none}canvas{display:block}
+#auth{position:fixed;inset:0;display:grid;place-items:center;padding:18px;background:radial-gradient(ellipse at 50% 35%,#33404a 0,#131b25 48%,#070b11 100%)}
+.panel{width:min(440px,100%);padding:25px 22px;background:linear-gradient(145deg,rgba(35,34,29,.97),rgba(10,14,20,.98));border:1px solid var(--line);box-shadow:0 18px 60px #000b,inset 0 0 25px #c49a3c12}
+.logo{text-align:center;color:var(--gold);font-size:clamp(30px,8vw,46px);letter-spacing:4px;text-shadow:0 3px 12px #000;margin:2px 0 4px}
+.sub{text-align:center;color:#b9aa8d;letter-spacing:3px;font:11px Arial,sans-serif;margin-bottom:22px}
+.tabs{display:flex;gap:8px;margin-bottom:16px}.tabs button{flex:1;padding:11px;background:#1c222b;color:#c9b995;border:1px solid #625033}.tabs button.active{background:#5c4526;color:#fff0c8;border-color:var(--gold)}
+label{display:block;color:#d5c5a2;font:12px Arial,sans-serif;margin:12px 0 6px}
+input,select{width:100%;padding:13px;background:#0b1119;color:#f5ead4;border:1px solid #625033;outline:none}
+.primary{width:100%;margin-top:17px;padding:14px;border:1px solid #f0d18b;background:linear-gradient(#9b7135,#5a3d1b);color:#fff2d1;font-weight:bold;letter-spacing:1px}
+#message{min-height:18px;color:#ffb6a6;font:13px Arial,sans-serif;margin-top:12px;text-align:center}
+.note{text-align:center;color:#8f887b;font:11px Arial,sans-serif;margin-top:14px}
+#hud{position:fixed;inset:0;pointer-events:none;font-family:Arial,sans-serif}
+.topbar{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.hudbox{background:#0b111bd9;border:1px solid #8b6a3c;padding:9px 12px;color:#f4dfb2;font-size:12px;max-width:70%}
+#status{color:#a9d69d}
+#chatlog{position:absolute;left:10px;bottom:95px;width:min(290px,70vw);max-height:115px;overflow:hidden;background:#08101ab8;padding:8px;font-size:12px;color:#e7d8b8}
+#controls{position:absolute;bottom:15px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:end}
+.pad{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,44px);gap:5px;pointer-events:auto}
+.pad button,.action{background:#101923d9;color:#f4dfb2;border:1px solid #9a7846;border-radius:7px;font-size:18px}
+.pad button{touch-action:none}.pad .up{grid-column:2}.pad .left{grid-column:1;grid-row:2}.pad .down{grid-column:2;grid-row:2}.pad .right{grid-column:3;grid-row:2}
+.actions{display:flex;gap:7px;pointer-events:auto}.action{padding:12px 14px;font-size:13px}
+#target{position:absolute;top:66px;left:50%;transform:translateX(-50%);background:#101923dd;border:1px solid #9a7846;padding:8px 12px;display:none}
+#loading{position:fixed;inset:0;display:none;place-items:center;background:#080d13;color:var(--gold);font:18px Arial,sans-serif;z-index:5}
+@media(min-width:700px){#controls{left:30px;right:30px;bottom:25px}.pad{grid-template-columns:repeat(3,58px);grid-template-rows:repeat(2,52px)}}
+</style>
+</head>
+<body>
+<section id="auth">
+ <div class="panel">
+  <h1 class="logo">METIN2</h1><div class="sub">VALTHIER ONLINE · MUNDO CLÁSICO</div>
+  <div class="tabs"><button id="loginTab" class="active" type="button">ENTRAR</button><button id="registerTab" type="button">CREAR CUENTA</button></div>
+  <form id="authForm">
+   <label for="username">USUARIO</label><input id="username" minlength="3" maxlength="16" autocomplete="username" required>
+   <label for="password">CONTRASEÑA</label><input id="password" type="password" minlength="8" autocomplete="current-password" required>
+   <div id="extra" hidden>
+    <label for="characterName">NOMBRE DEL PERSONAJE</label><input id="characterName" maxlength="16">
+    <label for="kingdom">REINO</label><select id="kingdom"><option value="Shinsoo">Shinsoo — Reino rojo</option><option value="Chunjo">Chunjo — Reino amarillo</option><option value="Jinno">Jinno — Reino azul</option></select>
+   </div>
+   <button class="primary" id="submitBtn">ENTRAR AL MUNDO</button>
+  </form>
+  <div id="message"></div><div class="note">Prototipo online · No uses una contraseña que ya utilices en otros sitios.</div>
+ </div>
+</section>
+<div id="loading">CONECTANDO CON EL MUNDO...</div>
+<div id="game"></div>
+<div id="hud">
+ <div class="topbar"><div class="hudbox" id="playerInfo">METIN2 WEB</div><div class="hudbox"><span id="status">Desconectado</span><br><span id="online">Jugadores: 0</span></div></div>
+ <div id="target">Objetivo: <span id="targetName">ninguno</span></div>
+ <div id="chatlog">Bienvenido a Valthier Online.</div>
+ <div id="controls">
+  <div class="pad">
+   <button class="up" data-move="forward">▲</button><button class="left" data-move="left">◀</button><button class="down" data-move="back">▼</button><button class="right" data-move="right">▶</button>
+  </div>
+  <div class="actions"><button class="action" id="attack">ATACAR</button><button class="action" id="logout">SALIR</button></div>
+ </div>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const $=id=>document.getElementById(id);
+let mode='login',token='',socket=null,scene,camera,renderer,clock,localPlayer,selectedMonster=null;
+const playerMeshes=new Map(),monsterMeshes=new Map(),keys={forward:false,back:false,left:false,right:false};
+let character={name:'',kingdom:'Shinsoo',level:1,x:0,z:7,hp:100,xp:0};
+const colors={Shinsoo:0xb94439,Chunjo:0xd2ae35,Jinno:0x477fbd};
+function setMode(next){mode=next;$('loginTab').classList.toggle('active',mode==='login');$('registerTab').classList.toggle('active',mode==='register');$('extra').hidden=mode==='login';$('submitBtn').textContent=mode==='login'?'ENTRAR AL MUNDO':'CREAR PERSONAJE';$('message').textContent='';}
+$('loginTab').onclick=()=>setMode('login');$('registerTab').onclick=()=>setMode('register');
+$('authForm').addEventListener('submit',async e=>{
+ e.preventDefault();$('message').textContent='Conectando...';
+ const body={username:$('username').value,password:$('password').value};
+ if(mode==='register'){body.characterName=$('characterName').value;body.kingdom=$('kingdom').value;}
+ try{
+  const r=await fetch(mode==='login'?'/api/login':'/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const data=await r.json();if(!r.ok)throw new Error(data.error||'No se pudo completar la operación.');
+  if(mode==='register'){$('message').style.color='#b7e2a8';$('message').textContent='Cuenta creada. Ahora entrá con tu usuario y contraseña.';setMode('login');return;}
+  token=data.token;character=data.character;startGame();
+ }catch(err){$('message').style.color='#ffb6a6';$('message').textContent=err.message;}
+});
+function startGame(){
+ $('auth').style.display='none';$('loading').style.display='grid';$('game').style.display='block';$('hud').style.display='block';
+ $('playerInfo').textContent=`${character.name} · ${character.kingdom} · Nivel ${character.level} · HP ${character.hp}`;
+ init3D();connectWorld();
+}
+function init3D(){
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x9ab0b2);scene.fog=new THREE.Fog(0x9ab0b2,35,95);
+ camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,250);
+ renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;$('game').appendChild(renderer.domElement);
+ scene.add(new THREE.HemisphereLight(0xdcecff,0x4a3826,2));
+ const sun=new THREE.DirectionalLight(0xffe3b0,2.2);sun.position.set(-15,28,12);sun.castShadow=true;scene.add(sun);
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(120,120),new THREE.MeshStandardMaterial({color:0x657b4b,roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+ const path=new THREE.Mesh(new THREE.PlaneGeometry(8,100),new THREE.MeshStandardMaterial({color:0x8b795c}));path.rotation.x=-Math.PI/2;path.position.set(0,.015,0);scene.add(path);
+ for(let i=0;i<55;i++){const x=(Math.random()-.5)*95,z=(Math.random()-.5)*95;if(Math.abs(x)<7)continue;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.28,2,7),new THREE.MeshStandardMaterial({color:0x59402b}));trunk.position.set(x,1,z);scene.add(trunk);const crown=new THREE.Mesh(new THREE.ConeGeometry(1.4,3.4,7),new THREE.MeshStandardMaterial({color: i%2?0x31583a:0x456b3b}));crown.position.set(x,3.2,z);scene.add(crown);}
+ const platform=new THREE.Mesh(new THREE.CylinderGeometry(3.5,4,0.5,8),new THREE.MeshStandardMaterial({color:0x77736a}));platform.position.set(0,.25,8);scene.add(platform);
+ localPlayer=makePlayer(character.name,colors[character.kingdom]||0xb94439);localPlayer.position.set(character.x,0,character.z);scene.add(localPlayer);
+ clock=new THREE.Clock();window.addEventListener('resize',resize);animate();
+}
+function makePlayer(name,color){const group=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.9,4,8),new THREE.MeshStandardMaterial({color,roughness:.75}));body.position.y=1;body.castShadow=true;group.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.34,12,10),new THREE.MeshStandardMaterial({color:0xd6ad86}));head.position.y=1.85;group.add(head);const label=spriteLabel(name);label.position.y=2.55;group.add(label);return group;}
+function spriteLabel(text){const c=document.createElement('canvas');c.width=256;c.height=64;const ctx=c.getContext('2d');ctx.font='bold 28px Arial';ctx.textAlign='center';ctx.fillStyle='#fff1c8';ctx.strokeStyle='#17120b';ctx.lineWidth=5;ctx.strokeText(text,128,42);ctx.fillText(text,128,42);const tex=new THREE.CanvasTexture(c);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true}));s.scale.set(3,0.75,1);return s;}
+function makeMonster(type){const g=new THREE.Group();const color=type==='Lobo'?0x777b80:0x745039;const b=new THREE.Mesh(new THREE.BoxGeometry(.85,.8,1.25),new THREE.MeshStandardMaterial({color}));b.position.y=.55;g.add(b);const h=new THREE.Mesh(new THREE.SphereGeometry(.34,10,8),new THREE.MeshStandardMaterial({color}));h.position.set(0,1,.55);g.add(h);return g;}
+function connectWorld(){
+ const scheme=location.protocol==='https:'?'wss':'ws';socket=new WebSocket(`${scheme}://${location.host}/world?token=${encodeURIComponent(token)}`);
+ socket.onopen=()=>{$('status').textContent='Conectado';$('status').style.color='#a9e6a0';$('loading').style.display='none';addChat('Conectado al mundo. ¡Buena aventura!');};
+ socket.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='error'){addChat(m.message);return;}if(m.type==='welcome'){applySnapshot(m.world);character=m.character;updateInfo();}
+ if(m.type==='snapshot')applySnapshot(m);
+ if(m.type==='player_join'){upsertPlayer(m.player);addChat(`${m.player.name} entró al mundo.`);}
+ if(m.type==='player_leave'){removePlayer(m.id);}
+ if(m.type==='player_move'){const p=playerMeshes.get(m.id);if(p)p.position.set(m.x,0,m.z);}
+ if(m.type==='monster_update'){upsertMonster(m.monster);if(m.playerId===character.name||m.reward) {character=m.character||character;updateInfo();if(m.reward)addChat(`¡Monstruo derrotado! +${m.reward} EXP`);}}
+ if(m.type==='chat')addChat(`${m.name}: ${m.text}`);
+ };
+ socket.onclose=()=>{$('status').textContent='Desconectado';$('status').style.color='#ff9b87';};
+ socket.onerror=()=>addChat('No se pudo conectar al mundo. Revisá el servicio de Render.');
+}
+function applySnapshot(s){for(const p of s.players||[]){if(p.id!==$('username').value.toLowerCase())upsertPlayer(p);}for(const m of s.monsters||[])upsertMonster(m);$('online').textContent=`Jugadores: ${(s.players||[]).length}`;}
+function upsertPlayer(p){if(!playerMeshes.has(p.id)){const mesh=makePlayer(p.name,colors[p.kingdom]||0xaaaaaa);scene.add(mesh);playerMeshes.set(p.id,mesh);}playerMeshes.get(p.id).position.set(p.x,0,p.z);}
+function removePlayer(id){const m=playerMeshes.get(id);if(m){scene.remove(m);playerMeshes.delete(id);}}
+function upsertMonster(m){let mesh=monsterMeshes.get(m.id);if(!mesh){mesh=makeMonster(m.type);scene.add(mesh);monsterMeshes.set(m.id,mesh);}mesh.position.set(m.x,0,m.z);mesh.visible=m.alive;if(m.alive)mesh.userData.monster=m;}
+function updateInfo(){$('playerInfo').textContent=`${character.name} · ${character.kingdom} · Nivel ${character.level} · HP ${character.hp} · EXP ${character.xp}`;}
+function addChat(t){const el=document.createElement('div');el.textContent=t;$('chatlog').appendChild(el);while($('chatlog').children.length>5)$('chatlog').firstChild.remove();}
+function resize(){if(!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}
+function animate(){requestAnimationFrame(animate);if(!renderer)return;const dt=Math.min(clock.getDelta(),.05);if(localPlayer){let dx=0,dz=0;if(keys.forward)dz-=1;if(keys.back)dz+=1;if(keys.left)dx-=1;if(keys.right)dx+=1;const len=Math.hypot(dx,dz);if(len){dx/=len;dz/=len;localPlayer.position.x=THREE.MathUtils.clamp(localPlayer.position.x+dx*dt*7,-38,38);localPlayer.position.z=THREE.MathUtils.clamp(localPlayer.position.z+dz*dt*7,-38,38);localPlayer.rotation.y=Math.atan2(dx,dz);if(socket&&socket.readyState===1)socket.send(JSON.stringify({type:'move',x:localPlayer.position.x,z:localPlayer.position.z}));}
+ camera.position.set(localPlayer.position.x+0,8,localPlayer.position.z+11);camera.lookAt(localPlayer.position.x,1,localPlayer.position.z);}
+ renderer.render(scene,camera);}
+document.querySelectorAll('[data-move]').forEach(b=>{const k=b.dataset.move;const on=e=>{e.preventDefault();keys[k]=true;};const off=e=>{e.preventDefault();keys[k]=false;};b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointerleave',off);b.addEventListener('pointercancel',off);});
+window.addEventListener('keydown',e=>{const map={w:'forward',ArrowUp:'forward',s:'back',ArrowDown:'back',a:'left',ArrowLeft:'left',d:'right',ArrowRight:'right'};if(map[e.key]){keys[map[e.key]]=true;e.preventDefault();}});
+window.addEventListener('keyup',e=>{const map={w:'forward',ArrowUp:'forward',s:'back',ArrowDown:'back',a:'left',ArrowLeft:'left',d:'right',ArrowRight:'right'};if(map[e.key])keys[map[e.key]]=false;});
+$('attack').onclick=()=>{if(!localPlayer||!socket||socket.readyState!==1)return;let best=null,dist=4.1;for(const [id,m] of monsterMeshes){if(!m.visible)continue;const d=localPlayer.position.distanceTo(m.position);if(d<dist){dist=d;best=id;}}if(!best){addChat('Acercate a un monstruo para atacar.');return;}socket.send(JSON.stringify({type:'attack',monsterId:best}));};
+$('logout').onclick=()=>{if(socket)socket.close();location.reload();};
+window.addEventListener('beforeunload',()=>{if(socket)socket.close();});
+</script>
+</body>
+</html>
